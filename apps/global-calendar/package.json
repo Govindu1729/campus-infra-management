@@ -15,6 +15,8 @@
     "fic:seed": "ts-node --compiler-options {\"module\":\"CommonJS\"} prisma/fic-seed.ts",
     "seed:all": "ts-node --compiler-options {\"module\":\"CommonJS\"} prisma/seed.ts && ts-node --compiler-options {\"module\":\"CommonJS\"} prisma/fic-seed.ts",
     "seed:service-keys": "TS_NODE_TRANSPILE_ONLY=true ts-node --skip-project --compiler-options '{\"module\":\"CommonJS\"}' prisma/dev-service-keys.ts",
+    "seed:filler": "TS_NODE_TRANSPILE_ONLY=true ts-node --skip-project --compiler-options '{\"module\":\"CommonJS\"}' prisma/seed-filler-events.ts",
+    "seed:complete": "npm run seed:all && npm run seed:filler && npm run seed:service-keys",
     "import:iitgn": "npx ts-node scripts/import-iitgn-events.ts"
   },
   "dependencies": {

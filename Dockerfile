@@ -6,14 +6,13 @@ WORKDIR /app
 COPY package.json package-lock.json* ./
 COPY apps/global-calendar/package.json ./apps/global-calendar/
 
-# Ensure shared-ui package.json exists for workspace resolution
-RUN mkdir -p packages/shared-ui && \
-    echo '{"name":"@campus-infra/shared-ui","version":"0.0.1","private":true}' > packages/shared-ui/package.json
-
 # CRITICAL: Copy Prisma schema BEFORE npm ci so postinstall (prisma generate) succeeds
 COPY apps/global-calendar/prisma ./apps/global-calendar/prisma/
 
-RUN npm ci || npm install
+# Lockfile is in sync with the workspace manifests; npm ci gives reproducible
+# installs (and pulls the platform-correct @next/swc binary, avoiding the slow
+# wasm fallback). No dummy packages are injected — that used to break npm ci.
+RUN npm ci
 
 FROM deps AS prisma
 WORKDIR /app

@@ -57,7 +57,11 @@ export default function Header() {
           {user && <NotificationBell />}
           <nav className="flex items-center gap-1">
             <a href="/" className="px-3 py-1.5 text-sm text-gray-700 hover:text-gray-900 hover:bg-gray-100 rounded-md">Calendar</a>
-            <a href="/directory" className="px-3 py-1.5 text-sm text-gray-700 hover:text-gray-900 hover:bg-gray-100 rounded-md">Directory</a>
+            
+            {/* Directory is restricted to admins and high-level roles */}
+            {user?.isAdmin && (
+              <a href="/directory" className="px-3 py-1.5 text-sm text-gray-700 hover:text-gray-900 hover:bg-gray-100 rounded-md">Directory</a>
+            )}
             
             {/* Only show Admin/Analytics to admins */}
             {user?.isAdmin && (

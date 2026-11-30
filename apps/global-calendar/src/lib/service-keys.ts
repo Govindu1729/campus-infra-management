@@ -19,12 +19,17 @@ export function generateAPIKey(): { key: string; hash: string; prefix: string } 
 }
 
 export async function validateServiceKey(key: string): Promise<ServiceKeyData | null> {
-  const hash = createHash('sha256').update(key).digest('hex')
-  
-  const serviceKey = await prisma.serviceKey.findUnique({
-    where: { keyHash: hash, isActive: true },
+  if (!key) return null
+
+  // Keys are stored scrypt-hashed (see generateAPIKey); legacy rows may still
+  // use sha256. A plain sha256 lookup would silently reject every new key, so
+  // verify against all active keys with the same timing-safe, format-aware
+  // check used by the v1 API.
+  const candidates = await prisma.serviceKey.findMany({
+    where: { isActive: true },
   })
 
+  const serviceKey = candidates.find((k) => verifyServiceToken(key, k.keyHash))
   if (!serviceKey) return null
 
   // Update last used timestamp

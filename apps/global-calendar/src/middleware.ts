@@ -9,6 +9,8 @@ const PUBLIC_PATHS = [
   '/api/auth/logout',
   '/health',
   '/api/v1',  // v1 API has its own auth (X-Module-Key/Token or session cookie)
+  '/api/cron',     // cron routes enforce their own auth (Bearer CRON_SECRET)
+  '/api/internal', // internal service API enforces its own auth (Bearer sk_ service key)
 ]
 
 function isPublicPath(pathname: string): boolean {
