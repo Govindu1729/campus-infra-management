@@ -1,4 +1,4 @@
-import { PrismaClient } from '@prisma/client'
+import { PrismaClient, EventType, Visibility } from '@prisma/client'
 
 const prisma = new PrismaClient()
 
@@ -335,6 +335,8 @@ async function main() {
     const event = await prisma.calendarEvent.create({
       data: {
         ...eventData,
+        eventType: eventData.eventType as EventType,
+        visibility: eventData.visibility as Visibility,
         createdBy: admin.id,
         metadata: eventData.metadata as any,
       },

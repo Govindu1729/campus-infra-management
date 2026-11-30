@@ -203,6 +203,7 @@ enum EventType {
   REMINDER
   DEADLINE
   MILESTONE
+  EVENT
 }
 
 enum Visibility {

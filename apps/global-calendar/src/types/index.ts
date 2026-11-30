@@ -7,7 +7,7 @@ export interface CalendarEvent {
   startTime: Date
   endTime: Date
   isAllDay: boolean
-  eventType: 'MEETING' | 'TASK' | 'DEADLINE' | 'REMINDER' | 'MILESTONE'
+  eventType: 'MEETING' | 'TASK' | 'DEADLINE' | 'REMINDER' | 'MILESTONE' | 'EVENT'
   visibility: 'PUBLIC' | 'MODULE_ONLY' | 'ADMIN_ONLY'
   recurrenceRule?: string
   metadata?: Record<string, unknown>

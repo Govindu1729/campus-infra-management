@@ -52,7 +52,7 @@ export default function DayPanel({ date, open, events, canEdit, onClose, onSelec
             className="w-full mb-4 flex items-center justify-center gap-2 bg-blue-900 text-white text-sm font-medium px-4 py-2 rounded-md hover:bg-blue-950"
           >
             <Plus className="h-4 w-4" />
-            New event on this day
+            Add reminder or event
           </button>
         )}
 

@@ -8,7 +8,7 @@ Create event. Requires edit permission on sourceModule.
 Body: { sourceModule, title, startTime, endTime, eventType,
         visibility?, description?, isAllDay?, recurrenceRule?, metadata?, participants? }
 Enums: sourceModule IWD|FINANCE|RND|HMS|ROOM_INFO|ADMIN
-       eventType MEETING|TASK|DEADLINE|REMINDER|MILESTONE
+       eventType MEETING|TASK|DEADLINE|REMINDER|MILESTONE|EVENT|EVENT
        visibility PUBLIC|MODULE_ONLY|ADMIN_ONLY
 201 { success, event } | 400 validation | 401 no session | 403 no edit rights
 

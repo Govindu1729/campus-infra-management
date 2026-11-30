@@ -1,7 +1,11 @@
 import { NextResponse } from 'next/server'
 import type { NextRequest } from 'next/server'
 import { verifySession, SESSION_COOKIE } from '@/lib/session'
-import { prisma } from '@/lib/prisma'
+
+// NOTE: middleware runs on the Edge runtime — it must NOT import Prisma/MySQL
+// (Node-only). Doing so previously crashed every /admin page at runtime.
+// Session verification here uses jose (edge-safe). The admin-role check lives
+// in src/app/admin/layout.tsx, which runs on the Node runtime.
 
 const PUBLIC_PATHS = [
   '/login',
@@ -41,7 +45,7 @@ export async function middleware(request: NextRequest) {
     return NextResponse.redirect(loginUrl)
   }
 
-  // Verify session
+  // Verify session (JWT via jose — edge-safe, no DB)
   const userId = await verifySession(sessionToken)
   if (!userId) {
     if (pathname.startsWith('/api/')) {
@@ -50,19 +54,6 @@ export async function middleware(request: NextRequest) {
     const loginUrl = new URL('/login', request.url)
     loginUrl.searchParams.set('redirect', pathname)
     return NextResponse.redirect(loginUrl)
-  }
-
-  // Check admin-only routes
-  if (pathname.startsWith('/admin')) {
-    const user = await prisma.user.findUnique({
-      where: { id: userId },
-      select: { isSystemAdmin: true }
-    })
-    
-    if (!user?.isSystemAdmin) {
-      // Non-admin trying to access admin routes - redirect to home
-      return NextResponse.redirect(new URL('/', request.url))
-    }
   }
 
   // Attach userId to headers for downstream use

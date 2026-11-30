@@ -65,6 +65,11 @@ export async function GET(request: NextRequest) {
       },
     })
   } catch (error) {
-    return NextResponse.json({ success: false, message: 'Unauthorized' }, { status: 401 })
+    if (error instanceof Error) {
+      if (error.message === 'Unauthorized') return NextResponse.json({ success: false, message: 'Unauthorized' }, { status: 401 })
+      if (error.message.startsWith('Forbidden')) return NextResponse.json({ success: false, message: error.message }, { status: 403 })
+    }
+    console.error('GET /api/analytics error:', error)
+    return NextResponse.json({ success: false, message: 'Internal server error' }, { status: 500 })
   }
 }

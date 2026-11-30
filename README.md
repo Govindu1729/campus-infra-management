@@ -34,7 +34,7 @@ apps/global-calendar/
 │   ├── fic-seed-data.ts          # FIC directory data
 │   ├── dev-service-keys.ts       # Dev service-key seed (MISSION-003)
 │   ├── rooms-iitgn.ts            # IITGN room catalog import
-│   └── migrations/               # Prisma migration history (5 migrations)
+│   └── migrations/               # Prisma migration history (6 migrations)
 ├── src/
 │   ├── app/                      # Next.js 14 App Router
 │   │   ├── (auth)/
@@ -168,7 +168,7 @@ apps/global-calendar/
 
 **Core Capabilities**
 
-Interactive FullCalendar with month/week/day views and color-coded events by module. Recurring events via iCal RRULE (rrule plugin). Room conflict detection with live availability checking through the RoomSelector component. Command palette (Cmd+K) for instant search, navigation, and actions. Notification bell polls `/api/notifications` every 30 seconds with in-app and email delivery. Sidebar task panel with deadline tracking. FIC directory with RBAC-gated access for HOD, FIC, Dean, and Admin roles. Admin panel covering analytics, audit logs, permission matrix, and service-key management.
+Interactive FullCalendar with month/week/day views and color-coded events by module. **Reminder-first quick-create:** the create modal opens with type chips on top — Reminder (default), Meeting, Deadline, Event, Task, Milestone — and room/building selection is never mandatory (venue is optional and shown only for Meeting/Event). Recurring events via iCal RRULE (rrule plugin). Room conflict detection with live availability checking through the RoomSelector component. Command palette (Cmd+K) for instant search, navigation, and actions. Notification bell polls `/api/notifications` every 30 seconds with in-app and email delivery. Sidebar task panel with deadline tracking. FIC directory with RBAC-gated access for HOD, FIC, Dean, and Admin roles. Admin panel covering analytics, audit logs, permission matrix, and service-key management.
 
 **SuperApp v1 Contract** (`/api/v1/calendar/events`)
 

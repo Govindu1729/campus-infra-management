@@ -117,17 +117,44 @@ export default function DashboardSidebar({ events, userId, userName, userEmail, 
           {now.toLocaleTimeString('en-IN', { hour: '2-digit', minute: '2-digit', second: '2-digit', hour12: false })}
           <span className="text-xs text-gray-500 ml-1">IST</span>
         </p>
-        <p className="text-xs text-gray-500 mt-1">{todayCount} event{todayCount === 1 ? '' : 's'} scheduled today</p>
+        <p className="text-xs text-gray-500 mt-1">{todayCount} reminder{todayCount === 1 ? '' : 's'} due today</p>
       </div>
 
-      {/* My meetings — personal */}
+      {/* Deadlines — domain scoped (prominent position) */}
+      <div className="bg-white border border-amber-200 rounded-md p-4">
+        <div className="flex items-center justify-between mb-2">
+          <p className="text-xs font-medium text-amber-800 uppercase tracking-wide">Upcoming Deadlines</p>
+          <Bell className="h-4 w-4 text-amber-600" />
+        </div>
+        {deadlines.length === 0 ? (
+          <p className="text-sm text-gray-500">No upcoming deadlines. All clear!</p>
+        ) : (
+          <ul className="divide-y divide-amber-100">
+            {deadlines.map(e => (
+              <li key={e.id}>
+                <button onClick={() => onSelect(e)} className="w-full text-left py-2 hover:bg-amber-50 rounded px-1 -mx-1">
+                  <div className="flex items-center justify-between gap-2">
+                    <p className="text-sm font-semibold text-gray-900 truncate">{e.title}</p>
+                    <span className="text-xs font-medium text-amber-700 bg-amber-100 border border-amber-300 rounded px-1.5 py-0.5 whitespace-nowrap">
+                      {countdown(new Date(e.startTime))}
+                    </span>
+                  </div>
+                  <p className="text-xs text-gray-600 tabular-nums">{fmtDay(new Date(e.startTime))}</p>
+                </button>
+              </li>
+            ))}
+          </ul>
+        )}
+      </div>
+
+      {/* My reminders — personal */}
       <div className="bg-white border border-gray-200 rounded-md p-4">
         <div className="flex items-center justify-between mb-2">
-          <p className="text-xs font-medium text-gray-500 uppercase tracking-wide">My meetings</p>
+          <p className="text-xs font-medium text-gray-500 uppercase tracking-wide">My Reminders</p>
           <CalendarDays className="h-4 w-4 text-gray-400" />
         </div>
         {upcomingMine.length === 0 ? (
-          <p className="text-sm text-gray-500">No upcoming meetings.</p>
+          <p className="text-sm text-gray-500">No upcoming reminders.</p>
         ) : (
           <ul className="divide-y divide-gray-100">
             {upcomingMine.map(e => {
@@ -144,33 +171,6 @@ export default function DashboardSidebar({ events, userId, userName, userEmail, 
                 </li>
               )
             })}
-          </ul>
-        )}
-      </div>
-
-      {/* Deadlines — domain scoped */}
-      <div className="bg-white border border-gray-200 rounded-md p-4">
-        <div className="flex items-center justify-between mb-2">
-          <p className="text-xs font-medium text-gray-500 uppercase tracking-wide">Deadlines</p>
-          <Bell className="h-4 w-4 text-gray-400" />
-        </div>
-        {deadlines.length === 0 ? (
-          <p className="text-sm text-gray-500">No upcoming deadlines.</p>
-        ) : (
-          <ul className="divide-y divide-gray-100">
-            {deadlines.map(e => (
-              <li key={e.id}>
-                <button onClick={() => onSelect(e)} className="w-full text-left py-2 hover:bg-gray-50 rounded px-1 -mx-1">
-                  <div className="flex items-center justify-between gap-2">
-                    <p className="text-sm font-medium text-gray-900 truncate">{e.title}</p>
-                    <span className="text-xs font-medium text-amber-700 bg-amber-50 border border-amber-200 rounded px-1.5 py-0.5 whitespace-nowrap">
-                      {countdown(new Date(e.startTime))}
-                    </span>
-                  </div>
-                  <p className="text-xs text-gray-500 tabular-nums">{fmtDay(new Date(e.startTime))}</p>
-                </button>
-              </li>
-            ))}
           </ul>
         )}
       </div>

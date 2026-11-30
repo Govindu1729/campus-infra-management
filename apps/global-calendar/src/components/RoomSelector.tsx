@@ -16,9 +16,11 @@ interface RoomSelectorProps {
   value: string
   onChange: (roomLabel: string) => void
   minCapacity?: number
+  label?: string
+  hint?: string
 }
 
-export function RoomSelector({ value, onChange, minCapacity }: RoomSelectorProps) {
+export function RoomSelector({ value, onChange, minCapacity, label = 'Venue (optional)', hint = 'No room needed? Leave it on “No venue” — building/room are never mandatory.' }: RoomSelectorProps) {
   const [rooms, setRooms] = useState<Room[]>([])
   const [buildings, setBuildings] = useState<string[]>([])
   const [selectedBuilding, setSelectedBuilding] = useState<string>('')
@@ -44,7 +46,7 @@ export function RoomSelector({ value, onChange, minCapacity }: RoomSelectorProps
 
   return (
     <div className="space-y-2">
-      <label className="block text-sm font-medium text-gray-700">Select IITGN Venue</label>
+      <label className="block text-sm font-medium text-gray-700">{label}</label>
       <div className="flex gap-2">
         <div className="relative flex-1">
           <Building2 className="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-gray-400" />
@@ -64,7 +66,7 @@ export function RoomSelector({ value, onChange, minCapacity }: RoomSelectorProps
             disabled={loading || rooms.length === 0}
             className="w-full px-3 py-2 border border-gray-300 rounded-lg text-sm focus:ring-2 focus:ring-blue-600 bg-white disabled:bg-gray-100"
           >
-            <option value="">{loading ? 'Loading rooms...' : rooms.length === 0 ? 'No rooms in database' : 'Select a room'}</option>
+            <option value="">{loading ? 'Loading rooms...' : rooms.length === 0 ? 'No rooms in database' : 'No venue (optional)'}</option>
             {rooms.map(room => (
               <option key={room.id} value={room.label}>
                 {room.label} {room.capacity ? `(${room.capacity} pax)` : ''} - {room.purpose}
@@ -73,11 +75,13 @@ export function RoomSelector({ value, onChange, minCapacity }: RoomSelectorProps
           </select>
         </div>
       </div>
-      {value && (
+      {value ? (
         <p className="text-xs text-blue-600 flex items-center gap-1">
           <Users className="h-3 w-3" />
           Selected: {value}
         </p>
+      ) : (
+        <p className="text-xs text-gray-500">{hint}</p>
       )}
     </div>
   )

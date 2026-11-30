@@ -21,7 +21,7 @@ export const PERMISSION_MODULES = [
   'GLOBAL'
 ] as const
 
-export const EVENT_TYPES = ['MEETING', 'TASK', 'DEADLINE', 'REMINDER', 'MILESTONE'] as const
+export const EVENT_TYPES = ['MEETING', 'TASK', 'DEADLINE', 'REMINDER', 'MILESTONE', 'EVENT'] as const
 export const VISIBILITIES = ['PUBLIC', 'MODULE_ONLY', 'ADMIN_ONLY'] as const
 
 // Shared base — used for both create and update

@@ -6,7 +6,7 @@ import dayGridPlugin from '@fullcalendar/daygrid'
 import timeGridPlugin from '@fullcalendar/timegrid'
 import interactionPlugin from '@fullcalendar/interaction'
 import rrulePlugin from '@fullcalendar/rrule'
-import { CalendarDays, Clock3, Layers } from 'lucide-react'
+import { Bell, CalendarClock, Clock3, AlertTriangle } from 'lucide-react'
 import { toast } from 'sonner'
 
 import EventSidebar from '@/components/EventSidebar'
@@ -152,23 +152,30 @@ export default function Home() {
 
   const now = new Date()
   const weekAhead = new Date(now.getTime() + 7 * 86400000)
-  const next7 = events.filter(e => { const s = new Date(e.startTime); return s >= now && s <= weekAhead }).length
+  const upcomingDeadlines = events.filter(e => {
+    if ((e as any).eventType !== 'DEADLINE') return false
+    const s = new Date(e.startTime).getTime()
+    return s >= now.getTime() && s <= weekAhead.getTime()
+  }).length
+  const activeReminders = events.filter(e => {
+    if ((e as any).eventType !== 'REMINDER') return false
+    return new Date(e.startTime).getTime() >= now.getTime()
+  }).length
   const activeModules = new Set(events.map(e => e.sourceModule)).size
-  const domainEvents = events.filter(e => viewModules.includes(e.sourceModule)).length
   const filteredEvents = deptFilter ? events.filter(e => e.sourceModule === deptFilter) : events
 
   return (
     <div className="max-w-[1600px] mx-auto px-6 py-8 space-y-8">
       <div className="flex items-start justify-between">
         <div>
-          <h1 className="text-2xl font-semibold tracking-tight text-gray-900">{pageTitle}</h1>
+          <h1 className="text-2xl font-semibold tracking-tight text-gray-900">Deadlines & Reminders</h1>
           <p className="text-sm text-gray-500 mt-1">
-            {session?.user.name ? `Signed in as ${session.user.name}` : '—'}
+            {session?.user.name ? `Welcome, ${session.user.name}` : '—'} · Track upcoming deadlines and set reminders
           </p>
         </div>
         {canEdit && (
           <button onClick={() => openCreateModal()} className="bg-blue-900 text-white text-sm font-medium px-4 py-2 rounded-md hover:bg-blue-950">
-            New event
+            Set reminder
           </button>
         )}
       </div>
@@ -176,24 +183,24 @@ export default function Home() {
       <div className="grid grid-cols-3 gap-4">
         <button onClick={() => document.getElementById('cal')?.scrollIntoView({ behavior: 'smooth' })} className="text-left p-4 bg-white border border-gray-200 rounded-md hover:border-gray-300">
           <div className="flex items-baseline justify-between">
-            <span className="text-xs font-medium text-gray-500 uppercase tracking-wide">Total</span>
-            <CalendarDays className="h-4 w-4 text-gray-400" />
+            <span className="text-xs font-medium text-gray-500 uppercase tracking-wide">Deadlines this week</span>
+            <AlertTriangle className="h-4 w-4 text-amber-500" />
           </div>
-          <p className="mt-2 text-2xl font-semibold text-gray-900 tabular-nums">{events.length}</p>
+          <p className="mt-2 text-2xl font-semibold text-gray-900 tabular-nums">{upcomingDeadlines}</p>
         </button>
         <button onClick={() => setView('timeGridWeek')} className="text-left p-4 bg-white border border-gray-200 rounded-md hover:border-gray-300">
           <div className="flex items-baseline justify-between">
-            <span className="text-xs font-medium text-gray-500 uppercase tracking-wide">Next 7 days</span>
-            <Clock3 className="h-4 w-4 text-gray-400" />
+            <span className="text-xs font-medium text-gray-500 uppercase tracking-wide">Active reminders</span>
+            <Bell className="h-4 w-4 text-blue-500" />
           </div>
-          <p className="mt-2 text-2xl font-semibold text-gray-900 tabular-nums">{next7}</p>
+          <p className="mt-2 text-2xl font-semibold text-gray-900 tabular-nums">{activeReminders}</p>
         </button>
         <button onClick={() => { window.location.href = '/directory' }} className="text-left p-4 bg-white border border-gray-200 rounded-md hover:border-gray-300">
           <div className="flex items-baseline justify-between">
             <span className="text-xs font-medium text-gray-500 uppercase tracking-wide">{multiDomain ? 'Active depts' : 'Domain events'}</span>
-            <Layers className="h-4 w-4 text-gray-400" />
+            <CalendarClock className="h-4 w-4 text-gray-400" />
           </div>
-          <p className="mt-2 text-2xl font-semibold text-gray-900 tabular-nums">{multiDomain ? activeModules : domainEvents}</p>
+          <p className="mt-2 text-2xl font-semibold text-gray-900 tabular-nums">{multiDomain ? activeModules : events.filter(e => viewModules.includes(e.sourceModule)).length}</p>
         </button>
       </div>
 

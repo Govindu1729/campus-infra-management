@@ -32,11 +32,12 @@ export default function AuditLogsPage() {
   const filtered = logs.filter(l => {
     const action = l.action || ''
     if (actionFilter && action !== actionFilter) return false
-    const title = l.details?.title || l.details?.sourceModule || ''
+    const title = l.details?.title || l.event?.title || l.details?.sourceModule || ''
     const q = search.toLowerCase()
     if (q && !(`${title} ${l.userId} ${l.ipAddress || ''}`.toLowerCase().includes(q))) return false
-    if (from && new Date(l.createdAt) < new Date(from)) return false
-    if (to && new Date(l.createdAt) > new Date(to + 'T23:59:59')) return false
+    const ts = l.timestamp || l.createdAt
+    if (from && new Date(ts) < new Date(from)) return false
+    if (to && new Date(ts) > new Date(to + 'T23:59:59')) return false
     return true
   })
 
@@ -87,11 +88,11 @@ export default function AuditLogsPage() {
               ) : (
                 filtered.map(l => (
                   <tr key={l.id} className="hover:bg-gray-50">
-                    <td className="px-6 py-3 text-sm text-gray-600 whitespace-nowrap">{new Date(l.createdAt).toLocaleString()}</td>
+                    <td className="px-6 py-3 text-sm text-gray-600 whitespace-nowrap">{new Date(l.timestamp || l.createdAt).toLocaleString()}</td>
                     <td className="px-6 py-3">
                       <span className={`px-2 py-1 text-xs font-medium rounded-full ${ACTION_COLORS[l.action] || 'bg-gray-100 text-gray-700'}`}>{l.action}</span>
                     </td>
-                    <td className="px-6 py-3 text-sm text-gray-900">{l.details?.title || '—'}</td>
+                    <td className="px-6 py-3 text-sm text-gray-900">{l.details?.title || l.event?.title || '—'}</td>
                     <td className="px-6 py-3 text-sm text-gray-600">#{l.userId}</td>
                     <td className="px-6 py-3 text-sm text-gray-500 font-mono text-xs">{l.ipAddress || '—'}</td>
                   </tr>

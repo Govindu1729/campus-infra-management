@@ -4,7 +4,7 @@
 **Module:** Global Calendar — central scheduling, reminders & alerts hub
 **Submitted to:** Prof. Sushobhan Sen (Project Mentor, Associate Dean — Space & Infrastructure)
 **Submitted by:** Govindu Srimaan (Global Calendar module lead)
-**Date:** 29 November 2026
+**Date:** 29 November 2026 · **Updated:** 30 November 2026 (reminder-first quick-create + admin console fix)
 **Repository:** `Janil-ship-it/campus-infra-management` (team) · fork `Govindu1729/campus-infra-management`
 **Branch:** `feat/GC-v1-auth-hardening`
 
@@ -37,6 +37,7 @@ All previously flagged blockers are closed:
 - **Notification bell** — live unread badge, mark-as-read, 30 s polling.
 
 **Calendar & scheduling:**
+- **Reminder-first quick-create (30 Nov):** clicking the calendar opens a create modal with **type chips at the top — Reminder is the default**, followed by Meeting, Deadline, Event (scroll sideways for Task/Milestone). Room/building selection is **never mandatory**: venue appears only for Meeting/Event and is explicitly optional; reminders/deadlines/tasks/milestones need just a title and a time.
 - FullCalendar month/week views, recurrence (RRULE), all-day events, event details sidebar, day panel.
 - **Room conflict detection** against the real IITGN room catalog (93 rooms).
 - Event lifecycle: create → update → **soft-cancel** (never hard-deleted); cancelled events return `409` on edit; every write audited.
@@ -60,7 +61,7 @@ All previously flagged blockers are closed:
 | Frontend | Next.js 14 (App Router), React 18, Tailwind CSS 3, FullCalendar 5, shadcn/Radix UI |
 | API | Next.js route handlers, Zod validation, jose JWT (HttpOnly `gc_session` cookie, 8 h) |
 | AuthN/AuthZ | scrypt password hashing (timing-safe), session middleware, per-module RBAC, hashed service keys for service-to-service |
-| Data | MySQL 8, Prisma 5.22 (13 models, 5 migrations), soft deletes + audit log |
+| Data | MySQL 8, Prisma 5.22 (13 models, 6 migrations), soft deletes + audit log |
 | Runtime | Docker multi-stage (db → migrate → app), standalone Next output, public `/health` probe |
 | Notifications | In-app (DB + bell), email via Resend (key pending), cron processor |
 
@@ -86,12 +87,21 @@ Design rules honoured: modules never talk to each other directly (all cross-modu
 4. **Build-context secret hygiene** — `.dockerignore` now excludes nested `.env` files, `FIC_CREDENTIALS.csv*`, DB `backups/` and `tmp/` from the image build context.
 5. **Known-token dev keys revoked** — the seeded dev service keys (hashed from the well-known `dev-module-token-change-in-prod` string) were deactivated in the deployment DB; the legacy token now fails closed over HTTP (test #11). Fresh keys are minted via the admin console/API.
 
+### 4.4 Reminder-first quick-create + admin console fix (30 Nov)
+1. **Admin pages 500 — root cause found & fixed.** `src/middleware.ts` imported Prisma/MySQL and ran the admin-role DB check **inside Edge middleware**, which cannot run the Node-only Prisma client. Every `/admin/*` page (analytics, audit-logs, permissions, service-keys) returned **500** while the calendar worked. Middleware now does edge-safe JWT session checks only (jose); the admin-role gate moved to `src/app/admin/layout.tsx` (Node runtime, server component). Verified: all four admin pages return 200 for the super admin.
+2. **Type-first create modal.** `EventFormModal` rebuilt around a horizontally scrollable chip row — **Reminder (default) · Meeting · Deadline · Event · Task · Milestone**. Point-in-time types show a single “when” field; Meeting/Event show start/end plus an **optional** venue selector (“No venue (optional)”, building filter never required). Department/visibility/repeat/all-day/invitees live under a collapsible “More options”. Per-type titles and CTAs (“Set reminder”, “Create meeting”, …).
+3. **`EVENT` type added end-to-end** — Prisma enum + migration `20261130000000_add_event_type`, Zod validators, shared TS types, API contract doc. Schema ↔ DB ↔ migrations stay in sync (6 migrations).
+4. **Audit-log page hardening** — timestamps read `timestamp || createdAt`; event title falls back to the joined event relation; analytics API now distinguishes 401/403/500 instead of masking every error as 401.
+5. **Seed typing fix** — `seed-filler-events.ts` cast `eventType`/`visibility` to the Prisma enums so `next build` type-checks clean.
+
 ---
 
-## 5. Verification — 41/41 PASS (29 Nov 2026, against rebuilt HEAD)
+## 5. Verification — 41/41 PASS (29 Nov 2026; re-run 30 Nov after quick-create/admin fix)
 
 Automated suite: `apps/global-calendar/scripts/verify-deployment.mjs` (pure HTTP, no test dependencies).
 Re-run: `node apps/global-calendar/scripts/verify-deployment.mjs http://localhost:3000`
+
+**30 Nov addendum:** suite re-run against the rebuilt image → **41/41 PASS**; all four `/admin/*` pages verified **200** for the super admin (previously 500); `EVENT`-type create and venue-less `REMINDER` create verified over HTTP (201), then soft-cancelled; migration `20261130000000_add_event_type` applied by the migrate container (6 migrations, none pending).
 
 | Group | Checks | Result |
 |---|---|---|
@@ -158,6 +168,12 @@ Environment: `campus-app` **healthy** (Docker healthcheck), `campus-db` healthy,
 ### Public health probe
 ![Health](screenshots/15-health-endpoint.png)
 
+### Quick-create — Reminder default (type chips on top, no venue required)
+![Quick-create reminder](screenshots/16-quick-create-reminder.png)
+
+### Quick-create — Meeting selected (venue explicitly optional)
+![Quick-create meeting](screenshots/17-quick-create-meeting.png)
+
 ---
 
 ## 7. Security posture
@@ -183,17 +199,18 @@ Environment: `campus-app` **healthy** (Docker healthcheck), `campus-db` healthy,
 
 | Ref | Location | State |
 |---|---|---|
-| `feat/GC-v1-auth-hardening` | `origin` (Govindu1729 fork) | Pushed — includes all module work + hardening |
-| `feat/GC-v1-auth-hardening` | `upstream` (Janil-ship-it team) | Present (rebased lineage); final sync pending |
+| `feat/GC-v1-auth-hardening` | `origin` (Govindu1729 fork) | Pushed — all module work + hardening + 30 Nov quick-create/admin fix |
+| `feat/GC-global-calendar-core` | `origin` (Govindu1729 fork) | Pushed — same complete HEAD (both fork branches carry the full code) |
+| `feat/GC-v1-auth-hardening` | `upstream` (Janil-ship-it team) | Present (rebased lineage); final sync pending Srimaan's decision |
 | `main` | `origin` | Team integration branch (Admin/Room-Info work merged) |
-| Final fixes + this report | `feat/GC-v1-auth-hardening` | Committed 29 Nov (see commit list below) |
 
 **Commits of record (this phase):**
 - `31927a5` — fix(security): v1 module auth uses ServiceKey table, fails closed
 - `050de17` — fix(types): reconcile 22 pre-existing TS errors
 - `57005f0` — fix(db): reconcile schema↔DB drift (MISSION-003)
 - `2b2975f` — docs: README rewrite
-- *(29 Nov fixes & report — hashes appended on push)*
+- `bd0a521` — feat(calendar): reminder-first filler events, verification suite, final report (29 Nov)
+- *(30 Nov: reminder-first quick-create + admin console fix + screenshots — hash appended on push)*
 
 ---
 
