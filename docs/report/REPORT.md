@@ -101,7 +101,7 @@ Design rules honoured: modules never talk to each other directly (all cross-modu
 Automated suite: `apps/global-calendar/scripts/verify-deployment.mjs` (pure HTTP, no test dependencies).
 Re-run: `node apps/global-calendar/scripts/verify-deployment.mjs http://localhost:3000`
 
-**30 Nov addendum:** suite re-run against the rebuilt image → **41/41 PASS**; all four `/admin/*` pages verified **200** for the super admin (previously 500); `EVENT`-type create and venue-less `REMINDER` create verified over HTTP (201), then soft-cancelled; migration `20261130000000_add_event_type` applied by the migrate container (6 migrations, none pending).
+**30 Nov addendum:** suite re-run against the rebuilt image → **41/41 PASS**; all four `/admin/*` pages verified **200** for the super admin (previously 500); `EVENT`-type create and venue-less `REMINDER` create verified over HTTP (201), then soft-cancelled; migration `20261130000000_add_event_type` applied by the migrate container (6 migrations, none pending). Live re-check (30 Nov, 03:48Z): all four `/admin/*` pages **200** for the super admin (anonymous → 307 `/login`), analytics + audit-log APIs **200** with live data, and a venue-less `REMINDER` created (**201**) then soft-cancelled (**200**).
 
 | Group | Checks | Result |
 |---|---|---|
@@ -121,7 +121,7 @@ Environment: `campus-app` **healthy** (Docker healthcheck), `campus-db` healthy,
 
 ---
 
-## 6. Screenshots (live deployment, 29 Nov 2026)
+## 6. Screenshots (live deployment, 29–30 Nov 2026)
 
 ### Login
 ![Login](screenshots/01-login.png)
@@ -210,7 +210,7 @@ Environment: `campus-app` **healthy** (Docker healthcheck), `campus-db` healthy,
 - `57005f0` — fix(db): reconcile schema↔DB drift (MISSION-003)
 - `2b2975f` — docs: README rewrite
 - `bd0a521` — feat(calendar): reminder-first filler events, verification suite, final report (29 Nov)
-- *(30 Nov: reminder-first quick-create + admin console fix + screenshots — hash appended on push)*
+- `0608f3c` — feat(calendar): reminder-first quick-create + fix admin console 500s (30 Nov; 17 screenshots included)
 
 ---
 

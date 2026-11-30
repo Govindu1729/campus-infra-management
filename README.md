@@ -37,22 +37,19 @@ apps/global-calendar/
 │   └── migrations/               # Prisma migration history (6 migrations)
 ├── src/
 │   ├── app/                      # Next.js 14 App Router
-│   │   ├── (auth)/
-│   │   │   ├── login/page.tsx
-│   │   │   └── layout.tsx
-│   │   ├── (dashboard)/
-│   │   │   ├── page.tsx                    # Calendar view
-│   │   │   ├── layout.tsx
-│   │   │   ├── loading.tsx
-│   │   │   ├── directory/                  # FIC directory (RBAC-gated)
-│   │   │   │   ├── page.tsx
-│   │   │   │   ├── [id]/page.tsx
-│   │   │   │   └── loading.tsx
-│   │   │   └── admin/                      # Admin panel (system admins only)
-│   │   │       ├── analytics/page.tsx
-│   │   │       ├── audit-logs/page.tsx
-│   │   │       ├── permissions/page.tsx
-│   │   │       └── service-keys/page.tsx
+│   │   ├── login/page.tsx                  # Sign-in
+│   │   ├── page.tsx                        # Calendar view (FullCalendar + quick-create)
+│   │   ├── layout.tsx / loading.tsx
+│   │   ├── directory/                      # FIC directory (RBAC-gated)
+│   │   │   ├── page.tsx
+│   │   │   ├── [id]/page.tsx
+│   │   │   └── loading.tsx
+│   │   ├── admin/                          # Admin console (super admin only)
+│   │   │   ├── layout.tsx                  # Node-runtime admin gate (Prisma-safe)
+│   │   │   ├── analytics/page.tsx
+│   │   │   ├── audit-logs/page.tsx
+│   │   │   ├── permissions/page.tsx
+│   │   │   └── service-keys/page.tsx
 │   │   ├── api/
 │   │   │   ├── v1/calendar/events/         # SuperApp v1 contract
 │   │   │   │   ├── route.ts                # GET (list) / POST (create)
@@ -101,9 +98,8 @@ apps/global-calendar/
 │   │   ├── layout/
 │   │   │   ├── sidebar.tsx                 # Navigation + task list
 │   │   │   └── topbar.tsx                  # Header + notification bell
-│   │   ├── CalendarView.tsx                # FullCalendar wrapper
 │   │   ├── DayPanel.tsx                    # Day detail view
-│   │   ├── EventFormModal.tsx              # Create/edit event
+│   │   ├── EventFormModal.tsx              # Reminder-first quick-create (type chips, optional venue)
 │   │   ├── EventSidebar.tsx                # Event detail drawer
 │   │   ├── ConflictModal.tsx               # Room conflict resolution
 │   │   ├── RoomSelector.tsx                # Room picker with live availability
@@ -112,8 +108,7 @@ apps/global-calendar/
 │   │   ├── UserCombobox.tsx                # User picker (for participants)
 │   │   ├── command-menu.tsx                # Cmd+K command palette
 │   │   ├── Header.tsx
-│   │   ├── LiveClock.tsx
-│   │   └── UserCombobox.tsx
+│   │   └── LiveClock.tsx
 │   ├── lib/
 │   │   ├── v1/                             # SuperApp v1 contract
 │   │   │   ├── auth.ts                     # Module auth (service_keys table)
@@ -130,11 +125,9 @@ apps/global-calendar/
 │   │   ├── service-keys.ts                 # ServiceKey CRUD + timing-safe verify
 │   │   ├── session.ts                      # JWT sign/verify (jose)
 │   │   ├── utils.ts                        # Classnames + formatters
-│   │   ├── validators.ts                   # Shared Zod schemas
-│   │   └── serialize.ts
-│   ├── middleware.ts                       # Auth guard (public paths: /login, /api/v1, /health)
-│   ├── types/index.ts                      # Shared TypeScript types
-│   └── app/
+│   │   └── validators.ts                   # Shared Zod schemas
+│   ├── middleware.ts                       # Edge-safe JWT guard (jose only; public: /login, /api/auth, /api/v1, /api/cron, /api/internal, /health)
+│   └── types/index.ts                      # Shared TypeScript types
 ├── public/                                 # Static assets
 ├── .env.example                            # Environment template
 ├── package.json
@@ -311,7 +304,7 @@ npm run dev            # http://localhost:3000
 | JWT_SECRET | Yes | HS256 signing key (≥32 chars) |
 | NEXTAUTH_SECRET | Yes | NextAuth compatibility |
 | NEXTAUTH_URL | Yes | `http://localhost:3000` |
-| SUPERAPP_MODULE_TOKEN | Dev only | Dev fallback (prod uses ServiceKey table) |
+| SUPERAPP_MODULE_TOKEN | Legacy | No longer accepted — static tokens fail closed; mint service keys via the admin console |
 | RESEND_API_KEY | No | Email notifications (optional) |
 | CRON_SECRET | No | Cron job authentication |
 
@@ -362,11 +355,14 @@ curl -s http://localhost:3000/health
 curl -X POST http://localhost:3000/api/auth/login \
   -d '{"email":"dean.campus@iitgn.ac.in","password":"Iitgn@deancampus"}'
 
-# SuperApp v1 (module auth)
+# SuperApp v1 (module auth — mint a key in Admin → Service Keys; static dev tokens are rejected)
 curl -X POST http://localhost:3000/api/v1/calendar/events \
   -H "X-Module-Key: global-calendar" \
-  -H "X-Module-Token: dev-module-token-change-in-prod" \
+  -H "X-Module-Token: <service-key-from-admin-console>" \
   -d '{"title":"Test","startAt":"2026-12-01T09:00:00+05:30","endAt":"2026-12-01T10:00:00+05:30"}'
+
+# Full automated suite (41 checks)
+node apps/global-calendar/scripts/verify-deployment.mjs http://localhost:3000
 ```
 
 ### Database Seeds
@@ -386,8 +382,8 @@ npm run seed:service-keys
 | Branch | Purpose |
 |--------|---------|
 | main | Production-ready (protected) |
-| feat/GC-global-calendar-core | Current feature baseline |
-| feat/GC-v1-auth-hardening | Security fix (MISSION-002) + drift reconciliation (MISSION-003) |
+| feat/GC-global-calendar-core | Full module code — synced with auth-hardening at the same HEAD (30 Nov) |
+| feat/GC-v1-auth-hardening | Same complete HEAD: auth hardening + drift fix + reminder-first UX + admin console fix |
 
 **Remotes**
 
@@ -411,8 +407,10 @@ fix(db): reconcile schema↔DB drift for MISSION-003
 | MISSION-001 | Done | Comprehensive E2E testing (22/22 API + 10/10 security) |
 | MISSION-002 | Done | P1 Security fix: static token → ServiceKey table, timing-safe, fail-closed |
 | MISSION-003 | Done | Drift reconciliation: schema↔DB↔migrations sync, correct migration-5 via shadow DB |
+| Final verification (29 Nov) | Done | Rebuild from true HEAD; 41/41 HTTP verification suite; cron/internal middleware unblock; scrypt key validation on internal API; Docker build hygiene |
+| Reminder-first UX (30 Nov) | Done | Quick-create opens on Reminder (chips: Reminder · Meeting · Deadline · Event · Task · Milestone); venue never mandatory; `EVENT` type added end-to-end (migration 6); admin console 500s fixed (Prisma moved out of Edge middleware into Node admin layout) |
 
-**Current Branch:** `feat/GC-v1-auth-hardening` (3 commits ahead of `feat/GC-global-calendar-core`)
+**Branch state (30 Nov 2026):** `feat/GC-global-calendar-core` and `feat/GC-v1-auth-hardening` point at the same HEAD (`0608f3c`) and both are pushed to `origin`. Upstream sync pending decision.
 
 ---
 
@@ -423,6 +421,7 @@ fix(db): reconcile schema↔DB drift for MISSION-003
 | Project Charter | `~/Documents/Obsidian Vault/Projects/Campus Infra Management/00 - Project Charter.md` |
 | Test Users & Scenarios | `~/Documents/Obsidian Vault/Projects/Campus Infra Management/08 - Test Users & Scenarios.md` |
 | API Contract (v1) | `docs/api-contracts/global-calendar-api.md` |
+| Final Implementation Report (17 screenshots) | `docs/report/REPORT.md` |
 | Test Results (2026-11-02) | `~/Documents/Obsidian Vault/Projects/Campus Infra Management/09 - Test Results - 2026-11-02.md` |
 
 ---
@@ -444,4 +443,4 @@ Proprietary — IIT Gandhinagar internal use only. Not for public distribution.
 
 ---
 
-*Last updated: 2026-11-07 | Branch: feat/GC-v1-auth-hardening | Commit: 57005f0*
+*Last updated: 2026-11-30 | Code HEAD: 0608f3c — reminder-first quick-create + admin console fix | Both feature branches synced & pushed to origin*
